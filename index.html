@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Code Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      font-family: Arial;
+    }
+    video, canvas {
+      width: 300px;
+      margin-top: 15px;
+      border-radius: 12px;
+    }
+    button {
+      margin-top: 15px;
+      padding: 12px 20px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      color: lightgreen;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>📸 Click & Scan Your Secret Code</h2>
+
+<video id="video" autoplay playsinline></video>
+<br>
+<button onclick="capture()">📸 Capture Code</button>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<div id="result">Waiting...</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+
+// Start BACK camera
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: { ideal: "environment" } }
+})
+.then(stream => {
+  video.srcObject = stream;
+})
+.catch(err => {
+  document.getElementById("result").innerText = "❌ Camera error";
+});
+
+// Your secret codes
+const codes = {
+  "2J3G": "🔥 DO 300 JUMPING JACKS EVERY DAY 🔥",
+  "A1B2": "💧 DRINK WATER NOW",
+  "X9Y8": "📚 STUDY FOR 1 HOUR"
+};
+
+function capture() {
+  const ctx = canvas.getContext("2d");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  ctx.drawImage(video, 0, 0);
+
+  document.getElementById("result").innerText = "⏳ Scanning...";
+
+  // 🔥 AUTO OCR AFTER CAPTURE
+  Tesseract.recognize(canvas, 'eng', {
+    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  }).then(({ data: { text } }) => {
+
+    let cleaned = text.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    console.log("Detected:", cleaned);
+
+    let match = cleaned.match(/[A-Z0-9]{4}/);
+
+    if (match) {
+      let code = match[0];
+
+      if (codes[code]) {
+        document.getElementById("result").innerText = codes[code];
+      } else {
+        document.getElementById("result").innerText = "❌ Unknown code: " + code;
+      }
+    } else {
+      document.getElementById("result").innerText = "❌ No valid code detected";
+    }
+
+  });
+}
+</script>
+
+</body>
+</html>
